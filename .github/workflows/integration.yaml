@@ -74,7 +74,7 @@ jobs:
         uses: lfreleng-actions/harden-runner-block-action@main # zizmor: ignore[unpinned-uses] intentional self-test of @main
         with:
           # yamllint disable-line rule:line-length
-          config: 'lfreleng-actions/harden-runner-block-action//tests/fixtures/allow_list_with_invalid.txt@main'
+          config: 'lfreleng-actions/harden-runner-block-action//tests/fixtures/allow_list_with_invalid.txt@main' # allow-list-pin-ok -- intentional self-test of @main
 
       # Sibling harden-runner step. Its pre: hook reads
       # ${{ env.CONNECTION_ALLOW_LIST }} and
