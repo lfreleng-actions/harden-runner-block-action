@@ -286,7 +286,7 @@ jobs:
         uses: ./resolve-config # zizmor: ignore[self-repository]
         with:
           # yamllint disable-line rule:line-length
-          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa"
+          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa" # v0.1.0 allow-list-pin-ok -- fixture; the checks read this tree
           family: "harden-runner"
           mode: "endpoints"
           workflow_org: "lfreleng-actions"
@@ -328,7 +328,7 @@ jobs:
         uses: ./resolve-config # zizmor: ignore[self-repository]
         with:
           # yamllint disable-line rule:line-length
-          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa"
+          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa" # v0.1.0 allow-list-pin-ok -- fixture; the checks read this tree
           family: "python-audit"
           mode: "vulns"
           workflow_org: "lfreleng-actions"
@@ -356,7 +356,7 @@ jobs:
         uses: ./resolve-config # zizmor: ignore[self-repository]
         with:
           # yamllint disable-line rule:line-length
-          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa"
+          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa" # v0.1.0 allow-list-pin-ok -- fixture; the checks read this tree
           family: "no-such-family"
           mode: "vulns"
           workflow_org: "lfreleng-actions"
@@ -379,7 +379,7 @@ jobs:
         uses: ./resolve-config # zizmor: ignore[self-repository]
         with:
           # yamllint disable-line rule:line-length
-          config: "lfreleng-actions//no/such/file.txt@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa"
+          config: "lfreleng-actions//no/such/file.txt@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa" # v0.1.0 allow-list-pin-ok -- fixture; the checks read this tree
           family: "python-audit"
           mode: "vulns"
           workflow_org: "lfreleng-actions"
@@ -390,7 +390,7 @@ jobs:
         uses: ./resolve-config # zizmor: ignore[self-repository]
         with:
           # yamllint disable-line rule:line-length
-          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa"
+          config: "lfreleng-actions@9e51be0a6ca2c2ce11d418e87b4a425d86a329fa" # v0.1.0 allow-list-pin-ok -- fixture; the checks read this tree
           family: "python-audit"
           mode: "bogus"
           workflow_org: "lfreleng-actions"
