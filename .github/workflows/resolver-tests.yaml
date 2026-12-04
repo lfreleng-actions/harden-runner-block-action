@@ -26,6 +26,7 @@ on:
       - 'tests/test_resolve_config_source.py'
       - 'tests/test_allow_list_format_equivalence.py'
       - 'tests/test_resolve_config_action.py'
+      - 'tests/test_fuzz_replay.py'
       - '.github/workflows/resolver-tests.yaml'
       - 'resolve-config/action.yaml'
   pull_request:
@@ -35,6 +36,7 @@ on:
       - 'tests/test_resolve_config_source.py'
       - 'tests/test_allow_list_format_equivalence.py'
       - 'tests/test_resolve_config_action.py'
+      - 'tests/test_fuzz_replay.py'
       - 'resolve-config/action.yaml'
       - '.github/workflows/resolver-tests.yaml'
 
