@@ -1124,3 +1124,22 @@ loads directly (relative imports, no resolution step):
   from forks as it does for direct branches.
 - If you customise `env_var_name`, make sure the downstream
   harden-runner step reads `${{ env.<that-name> }}` to match.
+
+## Fuzzing
+
+Three [Atheris](https://github.com/google/atheris) harnesses fuzz the
+`config` resolver: `tests/fuzz_config_grammar.py` (the `config`
+grammar), `tests/fuzz_config_sanitise.py` (the endpoint and vulns token
+sanitiser) and `tests/fuzz_config_fetch.py` (the checks on git's error
+output and the sole-org fallback listing). Each states the contract it
+checks in its header. An organisation job runs them daily; to run one
+by hand from the repository root, on Linux x86_64:
+
+```bash
+pip install atheris
+python tests/fuzz_config_grammar.py -max_total_time=60
+```
+
+Name a file instead to run that one input once. The normal test
+suite replays every seed through `tests/test_fuzz_replay.py`, without
+Atheris installed.
