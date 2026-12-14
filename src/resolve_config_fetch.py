@@ -103,7 +103,7 @@ def _init_repo(git: _Git, tmp: str, url: str, token: str) -> None:
             fh.write('[http "https://github.com/"]\n')
             fh.write(header_line)
     except OSError as exc:
-        raise ResolveError(f"git auth header configuration failed: {exc}")
+        raise ResolveError(f"git auth header configuration failed: {exc}") from exc
 
 
 _Refusal = tuple[str, ResolveError]

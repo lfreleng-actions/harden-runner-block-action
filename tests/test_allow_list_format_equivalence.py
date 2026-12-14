@@ -26,7 +26,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import resolve_config_source as rcs  # noqa: E402
 
-
 # ---------------------------------------------------------------------
 # Canonical endpoint list
 #
