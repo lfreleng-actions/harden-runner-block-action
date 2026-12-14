@@ -22,7 +22,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import resolve_config_fetch as rcs_fetch  # noqa: E402
 import resolve_config_source as rcs  # noqa: E402
 
-
 # ---------------------------------------------------------------------
 # Comment splitting
 # ---------------------------------------------------------------------

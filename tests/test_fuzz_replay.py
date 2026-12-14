@@ -18,6 +18,7 @@ import fuzz_config_fetch as fetch  # noqa: E402
 import fuzz_config_grammar as grammar  # noqa: E402
 import fuzz_config_sanitise as sanitiser  # noqa: E402
 import fuzz_support  # noqa: E402
+
 from resolve_config_grammar import ResolveError  # noqa: E402
 
 HARNESSES = [grammar, sanitiser, fetch]
