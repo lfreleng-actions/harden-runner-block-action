@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import resolve_config_source as rcs  # noqa: E402
+from resolve_config_emit import OutputResult  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ACTION_FILE = REPO_ROOT / "resolve-config" / "action.yaml"
@@ -74,7 +75,7 @@ def run_script(text: str) -> str:
 def written_keys(tmp_path: Path) -> set[str]:
     """Collect the keys write_github_output emits for CONTENT_KEY."""
     out = tmp_path / "github_output"
-    result = {
+    result: OutputResult = {
         "tokens": ["a", "b"],
         "count": 2,
         "found": True,
@@ -85,6 +86,7 @@ def written_keys(tmp_path: Path) -> set[str]:
         "resolved_sha": "0" * 40,
         "matched_path": ".github/x/allow_list.txt",
         "matched_candidate": "org-specific",
+        "comment": "",
     }
     rcs.write_github_output(str(out), CONTENT_KEY, result)
     return {

@@ -5,8 +5,6 @@
 # fetch over HTTPS with bounded retries, the candidate lookup, the
 # sole-org fallback and the blob size and type checks.
 
-# pyright: basic
-
 from __future__ import annotations
 
 import base64
@@ -18,6 +16,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
+from typing import TypedDict
 
 from resolve_config_grammar import SEGMENT_RE, ResolveError
 
@@ -48,7 +47,15 @@ _TRANSIENT_FETCH_RE = re.compile(
 )
 
 
-def _run_git(args: list[str], timeout: float) -> subprocess.CompletedProcess:
+class FetchResult(TypedDict):
+    found: bool
+    resolved_sha: str
+    matched_path: str
+    content: str | None
+    fallback_used: bool
+
+
+def _run_git(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
         capture_output=True,
@@ -77,7 +84,7 @@ def _transient_fetch_failure(stderr: str) -> str:
     return connection.group(0) if connection else ""
 
 
-_Git = Callable[[list[str]], subprocess.CompletedProcess]
+_Git = Callable[[list[str]], subprocess.CompletedProcess[str]]
 
 
 def _init_repo(git: _Git, tmp: str, url: str, token: str) -> None:
@@ -240,7 +247,7 @@ def _sole_org_match(
     listed = git(["ls-tree", "-r", "--name-only", resolved_sha, fallback_dir])
     if listed.returncode != 0:
         return ""
-    matches = []
+    matches: list[str] = []
     for line in listed.stdout.splitlines():
         line = line.strip()
         if _is_sole_org_entry(line, fallback_dir, fallback_filename, candidates):
@@ -260,7 +267,7 @@ def _sole_org_match(
 
 def _result(
     resolved_sha: str, matched_path: str, content: str | None, fallback_used: bool
-) -> dict:
+) -> FetchResult:
     return {
         "found": content is not None,
         "resolved_sha": resolved_sha,
@@ -282,7 +289,7 @@ def fetch_file(
     fallback_filename: str = "",
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
-) -> dict:
+) -> FetchResult:
     """Shallow-fetch `ref` and return the first existing candidate file.
 
     Works uniformly for branches, tags and commit SHAs: GitHub honours
@@ -311,7 +318,7 @@ def fetch_file(
     url = f"https://github.com/{host_org}/{repo}.git"
     with tempfile.TemporaryDirectory() as tmp:
 
-        def git(args: list[str]) -> subprocess.CompletedProcess:
+        def git(args: list[str]) -> subprocess.CompletedProcess[str]:
             return _run_git(["-C", tmp, *args], timeout)
 
         _init_repo(git, tmp, url, token)

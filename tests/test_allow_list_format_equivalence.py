@@ -19,6 +19,7 @@
 
 import os
 import sys
+from collections.abc import Callable
 
 import pytest
 
@@ -56,17 +57,17 @@ CANONICAL_ENDPOINTS = [
 # ---------------------------------------------------------------------
 
 
-def _single_line(endpoints):
+def _single_line(endpoints: list[str]) -> str:
     """Legacy format: one long, space-separated line."""
     return " ".join(endpoints) + "\n"
 
 
-def _multi_line_plain(endpoints):
+def _multi_line_plain(endpoints: list[str]) -> str:
     """New format, no comments: one host[:port] per line."""
     return "\n".join(endpoints) + "\n"
 
 
-def _multi_line_commented(endpoints):
+def _multi_line_commented(endpoints: list[str]) -> str:
     """New format with a header block, full-line and inline comments.
 
     Mirrors the shape of the reformatted production file: an SPDX/why
@@ -92,7 +93,7 @@ def _multi_line_commented(endpoints):
     return "\n".join(lines) + "\n"
 
 
-def _multi_line_messy(endpoints):
+def _multi_line_messy(endpoints: list[str]) -> str:
     """New format with irregular but legal whitespace.
 
     Blank lines, leading indentation, tab-separated inline comments and
@@ -106,7 +107,7 @@ def _multi_line_messy(endpoints):
     return "\n".join(lines) + "\n"
 
 
-ALL_RENDERERS = [
+ALL_RENDERERS: list[Callable[[list[str]], str]] = [
     _single_line,
     _multi_line_plain,
     _multi_line_commented,
@@ -120,14 +121,18 @@ ALL_RENDERERS = [
 
 
 @pytest.mark.parametrize("render", ALL_RENDERERS, ids=lambda f: f.__name__)
-def test_layout_sanitises_to_canonical_tokens(render):
+def test_layout_sanitises_to_canonical_tokens(
+    render: Callable[[list[str]], str],
+) -> None:
     assert rcs.sanitise(render(CANONICAL_ENDPOINTS), "endpoints") == (
         CANONICAL_ENDPOINTS
     )
 
 
 @pytest.mark.parametrize("render", ALL_RENDERERS, ids=lambda f: f.__name__)
-def test_layout_matches_single_line_baseline(render):
+def test_layout_matches_single_line_baseline(
+    render: Callable[[list[str]], str],
+) -> None:
     baseline = rcs.sanitise(_single_line(CANONICAL_ENDPOINTS), "endpoints")
     assert rcs.sanitise(render(CANONICAL_ENDPOINTS), "endpoints") == baseline
 

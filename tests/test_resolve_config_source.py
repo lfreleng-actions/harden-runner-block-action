@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import resolve_config_fetch as rcs_fetch  # noqa: E402
 import resolve_config_source as rcs  # noqa: E402
+from resolve_config_fetch import FetchResult  # noqa: E402
+from resolve_config_grammar import ResolvedConfig  # noqa: E402
 
 # ---------------------------------------------------------------------
 # Comment splitting
@@ -37,7 +39,7 @@ import resolve_config_source as rcs  # noqa: E402
         ("lfit//f.txt@v1 # many words here", "lfit//f.txt@v1", "many words here"),
     ],
 )
-def test_split_comment(value, expected_spec, expected_comment):
+def test_split_comment(value: str, expected_spec: str, expected_comment: str) -> None:
     spec, comment = rcs.split_comment(value)
     assert spec == expected_spec
     assert comment == expected_comment
@@ -48,7 +50,9 @@ def test_split_comment(value, expected_spec, expected_comment):
 # ---------------------------------------------------------------------
 
 
-def _resolve(spec, org="onap", family="python-audit"):
+def _resolve(
+    spec: str, org: str = "onap", family: str = "python-audit"
+) -> ResolvedConfig:
     return rcs.resolve(spec, workflow_org=org, family=family)
 
 
@@ -143,7 +147,7 @@ def test_family_appears_in_default_path():
         "lfit//evil;rm.txt@main",
     ],
 )
-def test_invalid_specs_raise(spec):
+def test_invalid_specs_raise(spec: str) -> None:
     with pytest.raises(rcs.ResolveError):
         _resolve(spec)
 
@@ -192,7 +196,7 @@ def test_sanitise_vulns_accepts_valid_ids():
     "token",
     ["evil;rm -rf /", "CVE-2024-1", "GHSA-XXXX-xxxx-xxxx", "not-an-id"],
 )
-def test_sanitise_vulns_rejects_bad_tokens(token):
+def test_sanitise_vulns_rejects_bad_tokens(token: str) -> None:
     with pytest.raises(rcs.ResolveError):
         rcs.sanitise(token, "vulns")
 
@@ -210,7 +214,7 @@ def test_sanitise_endpoints_accepts_valid():
     "token",
     ["evil.com:0", "evil.com:99999", "*", "*:443", "ev|l.com", "a b;c"],
 )
-def test_sanitise_endpoints_rejects_bad(token):
+def test_sanitise_endpoints_rejects_bad(token: str) -> None:
     with pytest.raises(rcs.ResolveError):
         rcs.sanitise(token, "endpoints")
 
@@ -235,15 +239,15 @@ _FAKE_SHA = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
 
 
 def _install_fake_git(
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
     *,
-    fetch_rc=0,
-    fetch_errors=None,
-    sha=_FAKE_SHA,
-    files=None,
-    sizes=None,
-    trees=None,
-):
+    fetch_rc: int = 0,
+    fetch_errors: list[str] | None = None,
+    sha: str = _FAKE_SHA,
+    files: dict[str, str] | None = None,
+    sizes: dict[str, int] | None = None,
+    trees: list[str] | set[str] | None = None,
+) -> list[list[str]]:
     """Stub rcs_fetch._run_git so fetch_file() runs without touching git/network.
 
     files maps an in-repo path to its content; sizes optionally overrides
@@ -259,11 +263,15 @@ def _install_fake_git(
     fetch_errors = list(fetch_errors or [])
     calls: list[list[str]] = []
 
-    def fake_run_git(args, timeout):
+    def fake_run_git(
+        args: list[str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
         sub = list(args[2:])  # strip the leading ['-C', tmp]
         calls.append(sub)
 
-        def cp(rc, out="", err=""):
+        def cp(
+            rc: int, out: str = "", err: str = ""
+        ) -> subprocess.CompletedProcess[str]:
             return subprocess.CompletedProcess(args, rc, out, err)
 
         if sub[:1] == ["init"]:
@@ -300,7 +308,7 @@ def _install_fake_git(
     return calls
 
 
-def test_fetch_file_found_first_candidate(monkeypatch):
+def test_fetch_file_found_first_candidate(monkeypatch: pytest.MonkeyPatch) -> None:
     cands = [
         ".github/python-audit/onap/allow_list.txt",
         ".github/python-audit/allow_list.txt",
@@ -318,7 +326,9 @@ def test_fetch_file_found_first_candidate(monkeypatch):
     assert result["content"] == "CVE-2024-1234\n"
 
 
-def test_fetch_file_falls_back_to_second_candidate(monkeypatch):
+def test_fetch_file_falls_back_to_second_candidate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     cands = [
         ".github/python-audit/onap/allow_list.txt",
         ".github/python-audit/allow_list.txt",
@@ -334,7 +344,7 @@ def test_fetch_file_falls_back_to_second_candidate(monkeypatch):
     assert result["matched_path"] == cands[1]
 
 
-def test_fetch_file_not_found(monkeypatch):
+def test_fetch_file_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
     cands = ["a/x.txt", "b/x.txt"]
     _install_fake_git(monkeypatch, files={})
     result = rcs.fetch_file(
@@ -349,7 +359,7 @@ def test_fetch_file_not_found(monkeypatch):
     assert result["resolved_sha"] == _FAKE_SHA
 
 
-def test_fetch_file_peels_to_commit(monkeypatch):
+def test_fetch_file_peels_to_commit(monkeypatch: pytest.MonkeyPatch) -> None:
     cands = ["a/x.txt"]
     calls = _install_fake_git(monkeypatch, files={"a/x.txt": "CVE-2024-1234"})
     rcs.fetch_file(
@@ -361,7 +371,7 @@ def test_fetch_file_peels_to_commit(monkeypatch):
     assert ["rev-parse", "FETCH_HEAD^{commit}"] in calls
 
 
-def test_fetch_file_fetch_failure_raises(monkeypatch):
+def test_fetch_file_fetch_failure_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_fake_git(monkeypatch, fetch_rc=1)
     with pytest.raises(rcs.ResolveError):
         rcs.fetch_file(
@@ -378,7 +388,7 @@ _REFUSED_403 = (
 )
 
 
-def _fetch_with_retries(delays):
+def _fetch_with_retries(delays: list[float]) -> FetchResult:
     """Call fetch_file with a sleep that records each backoff delay."""
     return rcs.fetch_file(
         host_org="lfit",
@@ -389,11 +399,13 @@ def _fetch_with_retries(delays):
     )
 
 
-def _fetches(calls):
+def _fetches(calls: list[list[str]]) -> list[list[str]]:
     return [c for c in calls if "fetch" in c]
 
 
-def test_fetch_file_retries_refused_fetch(monkeypatch, capsys):
+def test_fetch_file_retries_refused_fetch(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     errors = [_REFUSED_403, _REFUSED_403]
     calls = _install_fake_git(
         monkeypatch, fetch_errors=errors, files={"a/x.txt": "CVE-2024-1234\n"}
@@ -408,7 +420,9 @@ def test_fetch_file_retries_refused_fetch(monkeypatch, capsys):
     assert "fetch attempt 2 of 3 failed (HTTP 403); retrying in 5 s" in err
 
 
-def test_fetch_file_refused_every_attempt_raises(monkeypatch):
+def test_fetch_file_refused_every_attempt_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     errors = [_REFUSED_403] * 3
     calls = _install_fake_git(monkeypatch, fetch_errors=errors)
     delays: list[float] = []
@@ -424,7 +438,9 @@ def test_fetch_file_refused_every_attempt_raises(monkeypatch):
     ) in message
 
 
-def test_fetch_file_unknown_ref_fails_without_retry(monkeypatch):
+def test_fetch_file_unknown_ref_fails_without_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     errors = ["fatal: couldn't find remote ref main", _REFUSED_403]
     calls = _install_fake_git(monkeypatch, fetch_errors=errors)
     delays: list[float] = []
@@ -435,7 +451,9 @@ def test_fetch_file_unknown_ref_fails_without_retry(monkeypatch):
     assert "refused" not in str(exc.value)
 
 
-def test_fetch_file_retries_stay_inside_timeout(monkeypatch):
+def test_fetch_file_retries_stay_inside_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     errors = [_REFUSED_403] * 3
     calls = _install_fake_git(monkeypatch, fetch_errors=errors)
     delays: list[float] = []
@@ -454,7 +472,9 @@ def test_fetch_file_retries_stay_inside_timeout(monkeypatch):
     assert "GitHub refused the fetch 2 times (HTTP 403)" in str(exc.value)
 
 
-def _install_slow_fetch(monkeypatch, fetch_seconds):
+def _install_slow_fetch(
+    monkeypatch: pytest.MonkeyPatch, fetch_seconds: float
+) -> tuple[list[float], list[float]]:
     """Wrap the stubbed _run_git in a fake clock.
 
     Each fetch advances the clock by fetch_seconds and records the
@@ -463,9 +483,11 @@ def _install_slow_fetch(monkeypatch, fetch_seconds):
     """
     now = [100.0]
     fetch_timeouts: list[float] = []
-    stub = rcs_fetch._run_git
+    stub = rcs_fetch._run_git  # pyright: ignore[reportPrivateUsage]  # Wrap git for a timeout test.
 
-    def slow_run_git(args, timeout):
+    def slow_run_git(
+        args: list[str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
         if "fetch" in args:
             assert timeout > 0
             fetch_timeouts.append(timeout)
@@ -476,7 +498,9 @@ def _install_slow_fetch(monkeypatch, fetch_seconds):
     return now, fetch_timeouts
 
 
-def _fetch_on_clock(now, sleep_seconds):
+def _fetch_on_clock(
+    now: list[float], sleep_seconds: float | None
+) -> tuple[list[float], str]:
     """Call fetch_file on the fake clock with a 4 s budget.
 
     Each backoff advances the clock by sleep_seconds when given, or by
@@ -484,7 +508,7 @@ def _fetch_on_clock(now, sleep_seconds):
     """
     delays: list[float] = []
 
-    def fake_sleep(delay):
+    def fake_sleep(delay: float) -> None:
         delays.append(delay)
         now[0] += delay if sleep_seconds is None else sleep_seconds
 
@@ -501,7 +525,9 @@ def _fetch_on_clock(now, sleep_seconds):
     return delays, str(exc.value)
 
 
-def test_fetch_file_retry_gets_only_remaining_time(monkeypatch):
+def test_fetch_file_retry_gets_only_remaining_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     _install_fake_git(monkeypatch, fetch_errors=[_REFUSED_403] * 3)
     now, fetch_timeouts = _install_slow_fetch(monkeypatch, 1.8)
     delays, message = _fetch_on_clock(now, None)
@@ -511,7 +537,9 @@ def test_fetch_file_retry_gets_only_remaining_time(monkeypatch):
     assert "GitHub refused the fetch 2 times (HTTP 403)" in message
 
 
-def test_fetch_file_no_retry_after_oversleep(monkeypatch):
+def test_fetch_file_no_retry_after_oversleep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls = _install_fake_git(monkeypatch, fetch_errors=[_REFUSED_403] * 3)
     now, fetch_timeouts = _install_slow_fetch(monkeypatch, 1.8)
     delays, message = _fetch_on_clock(now, 2.5)
@@ -538,11 +566,11 @@ def test_fetch_file_no_retry_after_oversleep(monkeypatch):
         ("fatal: something unexpected", ""),
     ],
 )
-def test_transient_fetch_failure_classification(stderr, expected):
-    assert rcs._transient_fetch_failure(stderr) == expected
+def test_transient_fetch_failure_classification(stderr: str, expected: str) -> None:
+    assert rcs._transient_fetch_failure(stderr) == expected  # pyright: ignore[reportPrivateUsage]  # Verify retry classification.
 
 
-def test_fetch_file_size_limit_raises(monkeypatch):
+def test_fetch_file_size_limit_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     cands = ["a/x.txt"]
     _install_fake_git(
         monkeypatch,
@@ -558,7 +586,9 @@ def test_fetch_file_size_limit_raises(monkeypatch):
         )
 
 
-def test_fetch_file_skips_directory_candidate(monkeypatch):
+def test_fetch_file_skips_directory_candidate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # A candidate that resolves to a tree (directory) must not be read
     # as content; the fall-through candidate (a blob) is used instead.
     cands = ["a/dir", "b/x.txt"]
@@ -577,7 +607,9 @@ def test_fetch_file_skips_directory_candidate(monkeypatch):
     assert result["matched_path"] == "b/x.txt"
 
 
-def test_fetch_file_directory_only_not_found(monkeypatch):
+def test_fetch_file_directory_only_not_found(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # When the only candidate is a directory, nothing is read.
     cands = ["a/dir"]
     _install_fake_git(monkeypatch, trees=["a/dir"])
@@ -595,7 +627,7 @@ def test_fetch_file_directory_only_not_found(monkeypatch):
 # ---------------------------------------------------------------------
 
 
-def test_fetch_file_sole_org_fallback(monkeypatch):
+def test_fetch_file_sole_org_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     # Fork scenario: the workflow org derives fork-specific candidates,
     # but the fetched tree carries exactly one (upstream) org's file.
     cands = [
@@ -618,7 +650,9 @@ def test_fetch_file_sole_org_fallback(monkeypatch):
     assert result["content"] == "github.com:443\n"
 
 
-def test_fetch_file_fallback_ambiguous_stays_missing(monkeypatch):
+def test_fetch_file_fallback_ambiguous_stays_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Two org directories carry the file: the choice would be
     # ambiguous, so the miss stands.
     cands = [
@@ -644,7 +678,9 @@ def test_fetch_file_fallback_ambiguous_stays_missing(monkeypatch):
     assert result["fallback_used"] is False
 
 
-def test_fetch_file_fallback_ignores_other_filenames_and_depths(monkeypatch):
+def test_fetch_file_fallback_ignores_other_filenames_and_depths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Only `<dir>/<org>/<filename>` entries count: other filenames and
     # deeper nesting are ignored, so a single valid entry still wins.
     cands = [
@@ -673,7 +709,9 @@ def test_fetch_file_fallback_ignores_other_filenames_and_depths(monkeypatch):
     assert result["matched_path"] == upstream
 
 
-def test_fetch_file_fallback_rejects_non_blob(monkeypatch):
+def test_fetch_file_fallback_rejects_non_blob(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # A sole ls-tree match that is not a blob (e.g. a gitlink) must not
     # resolve: the fallback applies the same blob guard as the
     # candidate loop.
@@ -698,7 +736,9 @@ def test_fetch_file_fallback_rejects_non_blob(monkeypatch):
     assert result["fallback_used"] is False
 
 
-def test_fetch_file_no_fallback_without_dir(monkeypatch):
+def test_fetch_file_no_fallback_without_dir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Explicit-path mode passes no fallback coordinates: a miss stays a
     # miss even when an org file exists in the tree.
     _install_fake_git(

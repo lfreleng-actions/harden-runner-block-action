@@ -11,7 +11,7 @@
 # GitHub-hosted Ubuntu image.
 pythonVersion = "3.10"
 pythonPlatform = "All"
-typeCheckingMode = "standard"
+typeCheckingMode = "strict"
 # Matches the directories the pre-commit hook passes, so a bare
 # basedpyright run or an editor's language server analyses the same set.
 include = ["src", "tests"]

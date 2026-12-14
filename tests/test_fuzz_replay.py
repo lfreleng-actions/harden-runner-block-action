@@ -9,6 +9,8 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
+from typing import Protocol, cast
 
 import pytest
 
@@ -21,7 +23,19 @@ import fuzz_support  # noqa: E402
 
 from resolve_config_grammar import ResolveError  # noqa: E402
 
-HARNESSES = [grammar, sanitiser, fetch]
+
+class FuzzHarness(Protocol):
+    __name__: str
+    SEEDS: list[bytes]
+
+    def fuzz_one_input(self, data: bytes) -> None: ...
+
+
+HARNESSES: list[FuzzHarness] = [
+    cast(FuzzHarness, grammar),
+    cast(FuzzHarness, sanitiser),
+    cast(FuzzHarness, fetch),
+]
 ENGINE = "atheris"
 
 
@@ -30,7 +44,7 @@ ENGINE = "atheris"
     [(h, s) for h in HARNESSES for s in h.SEEDS],
     ids=[f"{h.__name__}-{i}" for h in HARNESSES for i in range(len(h.SEEDS))],
 )
-def test_seed_holds(harness, seed):
+def test_seed_holds(harness: FuzzHarness, seed: bytes) -> None:
     harness.fuzz_one_input(seed)
 
 
@@ -49,7 +63,7 @@ def test_only_harnesses_carry_the_discovery_text():
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("not a git checkout")
     needle = f"import {ENGINE}"
-    carriers = set()
+    carriers: set[str] = set()
     for path in listed.stdout.decode("utf-8").split("\0"):
         if not path:
             continue
@@ -63,7 +77,7 @@ def test_only_harnesses_carry_the_discovery_text():
     }
 
 
-def test_seed_directory_follows_the_contract(tmp_path):
+def test_seed_directory_follows_the_contract(tmp_path: Path) -> None:
     seed_dir = tmp_path / "seeds"
     seed_dir.mkdir()
     argv = ["harness.py", "-runs=0", str(tmp_path)]
@@ -84,8 +98,8 @@ def test_seed_directory_follows_the_contract(tmp_path):
 GOOD = grammar.run("lfit/.github//allow_list.txt@main")
 
 
-def _grammar_result(**changes):
-    assert isinstance(GOOD, dict)
+def _grammar_result(**changes: object) -> dict[str, object]:
+    assert not isinstance(GOOD, ResolveError)
     return {**GOOD, **changes}
 
 
@@ -110,7 +124,7 @@ def _grammar_result(**changes):
         {"comment": "a\nb"},
     ],
 )
-def test_grammar_raw_oracle_rejects(wrong):
+def test_grammar_raw_oracle_rejects(wrong: dict[str, object]) -> None:
     with pytest.raises(AssertionError):
         grammar.check_raw("lfit/.github//allow_list.txt@main", _grammar_result(**wrong))
 
@@ -137,7 +151,7 @@ def test_grammar_raw_oracle_rejects_unexpected_keys():
         (b"\x03org|.github|custom.txt|", {"ref": "main"}),
     ],
 )
-def test_grammar_planted_oracle_rejects(data, wrong):
+def test_grammar_planted_oracle_rejects(data: bytes, wrong: dict[str, object]) -> None:
     spec, expected = grammar.planted(data)
     assert expected is not None
     with pytest.raises(AssertionError):
@@ -172,13 +186,13 @@ def test_grammar_planted_oracle_rejects_refusal_of_valid_spec():
         ("vulns", "GHSA-ABCD-1234-wxyz", ["GHSA-ABCD-1234-wxyz"]),
     ],
 )
-def test_sanitise_raw_oracle_rejects(mode, raw, wrong):
+def test_sanitise_raw_oracle_rejects(mode: str, raw: str, wrong: list[str]) -> None:
     with pytest.raises(AssertionError):
         sanitiser.check_raw(raw, mode, wrong)
 
 
 def test_sanitise_raw_oracle_rejects_layout_dependence():
-    def drops_duplicates(raw, mode):
+    def drops_duplicates(raw: str, mode: str) -> list[str]:
         return list(dict.fromkeys(sanitiser.sanitise(raw, mode)))
 
     with pytest.raises(AssertionError):
@@ -216,7 +230,7 @@ def test_sanitise_planted_oracle_requires_refusal():
         ("early EOF", None),
     ],
 )
-def test_transient_oracle_rejects(stderr, wrong):
+def test_transient_oracle_rejects(stderr: str, wrong: str | None) -> None:
     with pytest.raises(AssertionError):
         fetch.check_transient(stderr, wrong)
 
@@ -242,6 +256,6 @@ def test_transient_planted_oracle_rejects():
         ("+onap", ".github/harden-runner/onap/allow_list.txt", "noise\n"),
     ],
 )
-def test_sole_org_oracle_rejects(lines, found, log):
+def test_sole_org_oracle_rejects(lines: str, found: str, log: str) -> None:
     with pytest.raises(AssertionError):
         fetch.check_sole_org(fetch.listing(lines), found, log)

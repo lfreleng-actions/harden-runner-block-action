@@ -42,7 +42,8 @@ import os
 import posixpath
 import sys
 import tempfile
-from typing import TypeAlias
+from collections.abc import Mapping
+from typing import TypeAlias, TypeGuard, cast
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,7 +52,11 @@ from fuzz_support import decode, require  # noqa: E402
 
 fuzz_support.add_src_to_path()
 
-from resolve_config_grammar import ResolveError, resolve  # noqa: E402
+from resolve_config_grammar import (  # noqa: E402
+    ResolvedConfig,
+    ResolveError,
+    resolve,
+)
 
 WORKFLOW_ORG = "lfit"
 FAMILY = "harden-runner"
@@ -77,7 +82,14 @@ _KEYS = {
     "comment",
 }
 
-Outcome: TypeAlias = dict | ResolveError
+Outcome: TypeAlias = Mapping[str, object] | ResolveError
+
+
+def _is_string_list(value: object) -> TypeGuard[list[str]]:
+    if not isinstance(value, list):
+        return False
+    items = cast(list[object], value)
+    return all(type(item) is str for item in items)
 
 
 def run(spec: str) -> Outcome:
@@ -139,32 +151,39 @@ def check_raw(spec: str, outcome: Outcome) -> None:
         )
     if isinstance(outcome, ResolveError):
         return
-    require(isinstance(outcome, dict), f"unexpected outcome {outcome!r}")
     require(set(outcome) == _KEYS, f"unexpected result keys {sorted(outcome)}")
 
     host_org = outcome["host_org"]
+    if type(host_org) is not str:
+        raise AssertionError(f"host org {host_org!r}")
     repo = outcome["repo"]
+    if type(repo) is not str:
+        raise AssertionError(f"repo {repo!r}")
     ref = outcome["ref"]
+    if type(ref) is not str:
+        raise AssertionError(f"ref {ref!r}")
     candidates = outcome["candidates"]
     comment = outcome["comment"]
-    require(type(host_org) is str and _valid_org(host_org), f"host org {host_org!r}")
+    require(_valid_org(host_org), f"host org {host_org!r}")
     require(host_org == WORKFLOW_ORG or host_org in spec, f"invented org {host_org!r}")
-    require(type(repo) is str and _valid_repo(repo), f"repo {repo!r}")
+    require(_valid_repo(repo), f"repo {repo!r}")
     require(repo == DEFAULT_REPO or repo in spec, f"invented repo {repo!r}")
-    require(type(ref) is str and _valid_ref(ref), f"ref {ref!r}")
+    require(_valid_ref(ref), f"ref {ref!r}")
     require(ref == "HEAD" or f"@{ref}" in spec, f"invented ref {ref!r}")
-    require(type(comment) is str, f"comment {comment!r}")
+    if type(comment) is not str:
+        raise AssertionError(f"comment {comment!r}")
     require("\n" not in comment and "\r" not in comment, f"comment {comment!r}")
     require(comment == "" or comment in spec, f"invented comment {comment!r}")
 
+    if not _is_string_list(candidates) or len(candidates) == 0:
+        raise AssertionError(f"unsafe candidates {candidates!r}")
     require(
-        type(candidates) is list
-        and len(candidates) > 0
-        and all(type(c) is str and _valid_path(c) for c in candidates),
+        all(_valid_path(candidate) for candidate in candidates),
         f"unsafe candidates {candidates!r}",
     )
     explicit = outcome["path_explicit"]
-    require(type(explicit) is bool, f"path_explicit {explicit!r}")
+    if type(explicit) is not bool:
+        raise AssertionError(f"path_explicit {explicit!r}")
     if explicit:
         require(len(candidates) == 1, f"explicit path searched {candidates!r}")
         require(str(candidates[0]) in spec, f"invented path {candidates[0]!r}")
@@ -174,9 +193,10 @@ def check_raw(spec: str, outcome: Outcome) -> None:
         )
     else:
         filename = outcome["fallback_filename"]
+        if not isinstance(filename, str):
+            raise AssertionError(f"invented filename {filename!r}")
         require(
-            type(filename) is str
-            and (filename == DEFAULT_FILENAME or f"//{filename}" in spec),
+            filename == DEFAULT_FILENAME or f"//{filename}" in spec,
             f"invented filename {filename!r}",
         )
         require(candidates == _search_chain(filename), f"chain {candidates!r}")
@@ -191,7 +211,7 @@ def _filtered(text: str, allowed: frozenset[str]) -> str:
     return "".join(c for c in text if c in allowed)
 
 
-def planted(data: bytes) -> tuple[str, dict | None]:
+def planted(data: bytes) -> tuple[str, Mapping[str, object] | None]:
     """Build a spec from fuzz bytes, with the result it must resolve to.
 
     The text splits on '|' into org, repo, path and ref fields, each
@@ -249,7 +269,7 @@ def planted(data: bytes) -> tuple[str, dict | None]:
         spec = f" \t{spec}\t "
     if refuse:
         return spec, None
-    return spec, {
+    expected: ResolvedConfig = {
         "host_org": host_org,
         "repo": host_repo,
         "ref": expected_ref,
@@ -259,9 +279,12 @@ def planted(data: bytes) -> tuple[str, dict | None]:
         "fallback_filename": filename,
         "comment": comment,
     }
+    return spec, expected
 
 
-def check_planted(spec: str, expected: dict | None, outcome: Outcome) -> None:
+def check_planted(
+    spec: str, expected: Mapping[str, object] | None, outcome: Outcome
+) -> None:
     """Require exactly the planted result, or a refusal where one is due."""
     if expected is None:
         require(
@@ -269,15 +292,15 @@ def check_planted(spec: str, expected: dict | None, outcome: Outcome) -> None:
             f"resolve({spec!r}) accepted an invalid field: {outcome!r}",
         )
         return
-    require(isinstance(outcome, dict), f"resolve({spec!r}) refused: {outcome!r}")
-    if isinstance(outcome, dict):
-        require(set(outcome) == set(expected), f"keys {sorted(outcome)}")
-        for key, want in expected.items():
-            got = outcome[key]
-            require(
-                type(got) is type(want) and got == want,
-                f"resolve({spec!r})[{key!r}] = {got!r}, expected {want!r}",
-            )
+    if isinstance(outcome, ResolveError):
+        raise AssertionError(f"resolve({spec!r}) refused: {outcome!r}")
+    require(set(outcome) == set(expected), f"keys {sorted(outcome)}")
+    for key, want in expected.items():
+        got = outcome[key]
+        require(
+            type(got) is type(want) and got == want,
+            f"resolve({spec!r})[{key!r}] = {got!r}, expected {want!r}",
+        )
 
 
 def fuzz_one_input(data: bytes) -> None:
@@ -344,11 +367,11 @@ SEEDS: list[bytes] = [
 
 
 def main() -> None:
-    import atheris  # type: ignore[import-not-found]
+    import atheris  # type: ignore[import-not-found]  # Optional fuzzing engine.
 
     with tempfile.TemporaryDirectory() as seed_dir:
         argv = fuzz_support.fuzz_argv(sys.argv, SEEDS, seed_dir)
-        atheris.instrument_all()  # pyright: ignore[reportAttributeAccessIssue]
+        atheris.instrument_all()  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]  # Optional engine.
         atheris.Setup(argv, fuzz_one_input)
         atheris.Fuzz()
 

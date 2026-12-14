@@ -4,8 +4,6 @@
 # Mode-selected sanitisation for resolve_config_source.py: every token
 # in a fetched file must match the grammar of the --mode in use.
 
-# pyright: basic
-
 from __future__ import annotations
 
 import re
