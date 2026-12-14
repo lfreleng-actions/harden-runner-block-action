@@ -5,8 +5,6 @@
 # that form the resolve-config sub-action's contract, and the step
 # summary block.
 
-# pyright: basic
-
 from __future__ import annotations
 
 from typing import TypedDict
@@ -52,7 +50,7 @@ def write_github_output(path: str, content_key: str, result: OutputResult) -> No
         "matched_candidate": result["matched_candidate"],
         "source": "config",
     }
-    lines = []
+    lines: list[str] = []
     for key, value in pairs.items():
         if "\n" in value or "\r" in value:
             raise ResolveError(f"refusing to write multi-line output '{key}'")

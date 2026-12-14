@@ -5,8 +5,6 @@
 # fetch over HTTPS with bounded retries, the candidate lookup, the
 # sole-org fallback and the blob size and type checks.
 
-# pyright: basic
-
 from __future__ import annotations
 
 import base64
@@ -249,7 +247,7 @@ def _sole_org_match(
     listed = git(["ls-tree", "-r", "--name-only", resolved_sha, fallback_dir])
     if listed.returncode != 0:
         return ""
-    matches = []
+    matches: list[str] = []
     for line in listed.stdout.splitlines():
         line = line.strip()
         if _is_sole_org_entry(line, fallback_dir, fallback_filename, candidates):

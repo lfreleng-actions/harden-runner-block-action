@@ -36,8 +36,6 @@
 #      decides whether that is fatal for its action)
 #   1  hard error (bad input, validation failure, network/git failure)
 
-# pyright: basic
-
 from __future__ import annotations
 
 import argparse
@@ -59,8 +57,8 @@ from resolve_config_emit import (  # noqa: E402
 from resolve_config_fetch import (  # noqa: E402
     MAX_FILE_BYTES,
     FetchResult,
-    _run_git,
-    _transient_fetch_failure,
+    _run_git,  # pyright: ignore[reportPrivateUsage]  # Preserve the existing re-export.
+    _transient_fetch_failure,  # pyright: ignore[reportPrivateUsage]  # Preserve the existing re-export.
     fetch_file,
 )
 from resolve_config_grammar import (  # noqa: E402

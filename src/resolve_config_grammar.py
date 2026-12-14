@@ -5,8 +5,6 @@
 # validation patterns, ResolveError, and the parser that turns a
 # `config` value into fetch coordinates and search candidates.
 
-# pyright: basic
-
 from __future__ import annotations
 
 import re
