@@ -9,7 +9,23 @@
 
 from __future__ import annotations
 
+from typing import TypedDict
+
 from resolve_config_grammar import ResolveError
+
+
+class OutputResult(TypedDict):
+    found: bool
+    path_explicit: bool
+    host_org: str
+    repo: str
+    ref: str
+    resolved_sha: str
+    matched_path: str
+    matched_candidate: str
+    comment: str
+    tokens: list[str]
+    count: int
 
 
 def _append(path: str, text: str) -> None:
@@ -19,7 +35,7 @@ def _append(path: str, text: str) -> None:
         fh.write(text)
 
 
-def write_github_output(path: str, content_key: str, result: dict) -> None:
+def write_github_output(path: str, content_key: str, result: OutputResult) -> None:
     if not path:
         return
     sep = " "
@@ -44,7 +60,7 @@ def write_github_output(path: str, content_key: str, result: dict) -> None:
     _append(path, "".join(lines))
 
 
-def write_step_summary(path: str, title: str, unit: str, result: dict) -> None:
+def write_step_summary(path: str, title: str, unit: str, result: OutputResult) -> None:
     if not path or not title:
         return
     expanded = (

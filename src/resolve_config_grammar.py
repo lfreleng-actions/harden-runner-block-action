@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import re
+from typing import TypedDict
 
 # GitHub org/user names: 1-39 chars, alphanumerics and single hyphens,
 # no leading/trailing hyphen, no consecutive hyphens.
@@ -33,6 +34,24 @@ class ResolveError(Exception):
     """A hard error that must fail the action."""
 
 
+class ParsedConfig(TypedDict):
+    repospec: str
+    subpath: str
+    has_subpath: bool
+    ref: str
+
+
+class ResolvedConfig(TypedDict):
+    host_org: str
+    repo: str
+    ref: str
+    candidates: list[str]
+    path_explicit: bool
+    fallback_dir: str
+    fallback_filename: str
+    comment: str
+
+
 def split_comment(value: str) -> tuple[str, str]:
     """Split a trailing ' #...' comment (one or more spaces/tabs before '#').
 
@@ -52,7 +71,7 @@ def split_comment(value: str) -> tuple[str, str]:
     return value, ""
 
 
-def parse_config(spec: str) -> dict:
+def parse_config(spec: str) -> ParsedConfig:
     """Parse a `config` spec into its raw components.
 
     Grammar:
@@ -101,7 +120,7 @@ def resolve(
     family: str,
     default_repo: str = ".github",
     default_filename: str = "allow_list.txt",
-) -> dict:
+) -> ResolvedConfig:
     """Resolve a parsed config spec into concrete fetch coordinates.
 
     Returns a dict with: host_org, repo, ref, candidates (ordered list of

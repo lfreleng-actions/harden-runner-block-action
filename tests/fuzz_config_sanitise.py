@@ -51,8 +51,8 @@ _LOWER_ALNUM = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
 _ALNUM = _LOWER_ALNUM | frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 _HOST_CHARS = _ALNUM | {".", "-"}
 
-Outcome: TypeAlias = list | ResolveError
-Sanitiser: TypeAlias = Callable[[str, str], list]
+Outcome: TypeAlias = list[str] | ResolveError
+Sanitiser: TypeAlias = Callable[[str, str], list[str]]
 
 
 def run(raw: str, mode: str) -> Outcome:
@@ -280,11 +280,11 @@ SEEDS: list[bytes] = [
 
 
 def main() -> None:
-    import atheris  # type: ignore[import-not-found]
+    import atheris  # type: ignore[import-not-found]  # Optional fuzzing engine.
 
     with tempfile.TemporaryDirectory() as seed_dir:
         argv = fuzz_support.fuzz_argv(sys.argv, SEEDS, seed_dir)
-        atheris.instrument_all()  # pyright: ignore[reportAttributeAccessIssue]
+        atheris.instrument_all()  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]  # Optional engine.
         atheris.Setup(argv, fuzz_one_input)
         atheris.Fuzz()
 

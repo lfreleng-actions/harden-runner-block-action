@@ -43,8 +43,8 @@ from fuzz_support import decode, require  # noqa: E402
 fuzz_support.add_src_to_path()
 
 from resolve_config_fetch import (  # noqa: E402
-    _sole_org_match,
-    _transient_fetch_failure,
+    _sole_org_match,  # pyright: ignore[reportPrivateUsage]  # Test the fallback contract.
+    _transient_fetch_failure,  # pyright: ignore[reportPrivateUsage]  # Test retry classification.
 )
 
 # The connection-level failures the docstring names, as git reports them.
@@ -204,7 +204,7 @@ def run_sole_org(stdout: str) -> tuple[str, str]:
     """Run _sole_org_match on `stdout` as git's output; return it and the log."""
     calls: list[list[str]] = []
 
-    def git(args: list[str]) -> subprocess.CompletedProcess:
+    def git(args: list[str]) -> subprocess.CompletedProcess[str]:
         calls.append(list(args))
         return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr="")
 
@@ -301,11 +301,11 @@ SEEDS: list[bytes] = [
 
 
 def main() -> None:
-    import atheris  # type: ignore[import-not-found]
+    import atheris  # type: ignore[import-not-found]  # Optional fuzzing engine.
 
     with tempfile.TemporaryDirectory() as seed_dir:
         argv = fuzz_support.fuzz_argv(sys.argv, SEEDS, seed_dir)
-        atheris.instrument_all()  # pyright: ignore[reportAttributeAccessIssue]
+        atheris.instrument_all()  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]  # Optional engine.
         atheris.Setup(argv, fuzz_one_input)
         atheris.Fuzz()
 

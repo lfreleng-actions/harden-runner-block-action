@@ -51,14 +51,20 @@ import sys
 # sibling resolve_config_* modules below can be imported.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from resolve_config_emit import write_github_output, write_step_summary  # noqa: E402
+from resolve_config_emit import (  # noqa: E402
+    OutputResult,
+    write_github_output,
+    write_step_summary,
+)
 from resolve_config_fetch import (  # noqa: E402
     MAX_FILE_BYTES,
+    FetchResult,
     _run_git,
     _transient_fetch_failure,
     fetch_file,
 )
 from resolve_config_grammar import (  # noqa: E402
+    ResolvedConfig,
     ResolveError,
     parse_config,
     resolve,
@@ -127,7 +133,7 @@ def _read_token(args: argparse.Namespace) -> str:
     return token
 
 
-def _matched_candidate(resolved: dict, fetched: dict) -> str:
+def _matched_candidate(resolved: ResolvedConfig, fetched: FetchResult) -> str:
     if fetched["fallback_used"]:
         return "sole-org-fallback"
     if fetched["matched_path"] == resolved["candidates"][0]:
@@ -157,7 +163,10 @@ def _run(args: argparse.Namespace, token: str) -> int:
     tokens: list[str] = []
     matched_candidate = ""
     if fetched["found"]:
-        tokens = sanitise(fetched["content"], args.mode)
+        content = fetched["content"]
+        if content is None:
+            raise ResolveError("fetched config result has no content")
+        tokens = sanitise(content, args.mode)
         matched_candidate = _matched_candidate(resolved, fetched)
     elif resolved["path_explicit"]:
         # An explicitly-named file that is missing is always a hard
@@ -170,7 +179,7 @@ def _run(args: argparse.Namespace, token: str) -> int:
             f"{resolved['host_org']}/{resolved['repo']}@{resolved['ref']}"
         )
 
-    result = {
+    result: OutputResult = {
         "found": fetched["found"],
         "path_explicit": resolved["path_explicit"],
         "host_org": resolved["host_org"],
