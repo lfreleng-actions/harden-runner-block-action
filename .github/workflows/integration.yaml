@@ -83,7 +83,7 @@ jobs:
       # configures the network filter in block mode.
       - name: "Harden runner (block mode, consuming loader env vars)"
         # yamllint disable-line rule:line-length
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: ${{ env.HARDEN_RUNNER_EGRESS_POLICY }}
           allowed-endpoints: ${{ env.CONNECTION_ALLOW_LIST }}
